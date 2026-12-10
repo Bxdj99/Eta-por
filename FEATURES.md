@@ -1054,3 +1054,37 @@ md5 2694cbe7772620342d654286b3099a93）。
  当前版本：3.4.1-por138
  最后更新：2026-11-16
 ================================================================
+
+
+================================================================
+ 附：Agent Skills 索引（可复用的排查/操作手册）
+================================================================
+
+本仓库 skills/ 目录收录跨会话可复用的 Skill。每个 Skill 是一份
+「换机后照着做就能复现」的操作手册，含已验证有效的步骤、明确标注
+无效的尝试、以及完整还原命令。
+
+当前收录：
+
+ 1. skills/gphotos-unrestricted-backup/
+    Google 相册「无限制备份」配置 + 卡死队列清理
+    - 改动项：photos.backup.backup_prefs.xml 的 8 个键
+      （use_unrestricted_data / has_unrestricted_data_options 为核心）
+    - 队列清理：gphotos0.db 的 backup_item_status 表，
+      把 needs_resolver=1 / upload_attempt_count 高的顽固项标为
+      state=3 + permanent_failure_reason=4 让其跳过
+    - ColorOS 两个必踩坑：mount namespace 隔离（需 nsenter 借进程
+      namespace）、WAL 覆盖（改库后必须删 -wal/-shm）
+    - 流量验证必须用 dumpsys netstats 按 uid 查，
+      不能用 /proc/$PID/net/dev（命名空间级统计 + VPN 重复计）
+    - 负面结论：microG / ReVanced GMS 环境下相册上传引擎可能整体
+      不可用。改 prefs、提进程优先级、强制催 job 均无法解决。
+      判别：dumpsys account 里 type=com.google 若指向
+      app.revanced.android.gms 即为此环境。
+    - 无效手段（勿重复）：app_standby_enabled=0、
+      am set-standby-bucket、cmd usagestats set-app-standby-bucket、
+      cmd jobscheduler run -f、cgroup 提权
+
+实测环境：realme RMX5200 / ColorOS / Android 16 / root(KernelSU)
+          相册 8.2.1.1030128190 / uid 10416
+          日期 2026-12-10
